@@ -1,0 +1,60 @@
+# Ski Bot: scheduled update + deploy
+#
+# WHAT IT DOES
+#   Every 3 hours: run ski_bot.py (writes site/data.json + site/summary.txt),
+#   then publish the site/ folder to GitHub Pages.
+#
+# ONE-TIME SETUP (in the GitHub repo settings)
+#   1. Settings → Secrets and variables → Actions → add secret WSDOT_KEY
+#   2. Settings → Pages → Source: "GitHub Actions"
+#
+# The generated data files are never committed. They exist only in the
+# deployed site, so the repo history stays clean.
+
+name: Update and deploy
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"   # every 3 hours (times are UTC)
+  workflow_dispatch:         # adds a "Run workflow" button for manual runs
+  push:
+    branches: [main]         # redeploy when the code changes
+
+permissions:
+  contents: read
+  pages: write               # needed to publish to GitHub Pages
+  id-token: write            # needed by deploy-pages to verify the run
+
+concurrency:                 # never run two deploys at once
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - run: pytest
+
+      - name: Fetch data and build data.json + summary.txt
+        run: python ski_bot.py
+        env:
+          WSDOT_KEY: ${{ secrets.WSDOT_KEY }}   # secret: never printed or committed
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

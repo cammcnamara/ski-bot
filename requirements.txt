@@ -1,0 +1,11 @@
+# Ski Bot: Python dependencies
+# Install: pip install -r requirements.txt
+#
+# The standard library covers most of what we need: json (data.json),
+# datetime + zoneinfo (Pacific-time weekends), os (WSDOT_KEY env var).
+
+# HTTP client for the NWS API and the WSDOT Traveler API
+requests==2.34.2
+
+# Tests (scoring logic, data parsing)
+pytest==9.2.0
