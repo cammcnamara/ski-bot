@@ -1,0 +1,2 @@
+# ski-bot
+Ski Bot
